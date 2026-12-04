@@ -105,21 +105,23 @@ body { background: #1a5c2a; color: #ffffff; font-family: 'Courier New', monospac
 #stripDefs span { flex: 1 1 auto; }
 #stripModal .btn { width: 100%; padding: 12px 10px; }
 
+/* V7d: the online PLAY AGAIN? box sits in the page just below the board
+   (it no longer covers it), so both players can study the final position. */
 #againModal {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.68);
   display: none; align-items: center; justify-content: center;
-  z-index: 340; padding: 16px;
+  width: 100%; margin-top: 10px;
 }
 #againModal.show { display: flex; }
 #againModal .modal-card {
   background: #123d1c; border: 3px solid #ffffff;
-  padding: 20px 18px; display: flex; flex-direction: column;
-  align-items: stretch; gap: 12px; width: min(380px, 94vw);
-  box-shadow: 0 0 40px rgba(0,0,0,0.75);
+  padding: 12px 14px; display: flex; flex-direction: column;
+  align-items: stretch; gap: 8px; width: min(380px, 94vw);
 }
+#againModal .again-btns { display: flex; gap: 10px; }
+#againModal .again-btns .btn { flex: 1 1 0; }
 #againModal h2 { font-size: clamp(18px, 5vw, 22px); letter-spacing: 4px; text-align: center; }
-#againModal .sub { font-size: 12px; letter-spacing: 1px; color: #ccffcc; text-align: center; line-height: 1.5; min-height: 3em; }
-#againModal .btn { width: 100%; padding: 12px 10px; }
+#againModal .sub { font-size: 12px; letter-spacing: 1px; color: #ccffcc; text-align: center; line-height: 1.4; min-height: 2.8em; }
+#againModal .btn { padding: 12px 10px; }
 #againModal .btn[disabled] { opacity: 0.4; pointer-events: none; }
 
 /* EXPORT / IMPORT BRAIN MODAL */
@@ -155,7 +157,7 @@ body { background: #1a5c2a; color: #ffffff; font-family: 'Courier New', monospac
 }
 
 /* Canvas: fills available width on mobile, capped on desktop */
-#canvas-wrap { flex-shrink: 0; }
+#canvas-wrap { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
 canvas { border: 4px solid #000000; cursor: pointer; display: block; touch-action: none; }
 
 #panel {
@@ -166,7 +168,7 @@ canvas { border: 4px solid #000000; cursor: pointer; display: block; touch-actio
 /* On narrow screens, panel goes below board and spans full width */
 @media (max-width: 600px) {
   #layout { flex-direction: column; align-items: center; gap: 10px; }
-  #canvas-wrap { width: 100%; display: flex; justify-content: center; }
+  #canvas-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; }
   #panel { width: 100%; max-width: 460px; flex-direction: row; flex-wrap: wrap; gap: 8px; }
   #score { width: 100%; }
   #status { flex: 1 1 100%; }
@@ -265,16 +267,6 @@ canvas { border: 4px solid #000000; cursor: pointer; display: block; touch-actio
   </div>
 </div>
 
-<!-- ONLINE: PLAY AGAIN? -->
-<div id="againModal" role="dialog" aria-modal="true" aria-labelledby="againTitle">
-  <div class="modal-card">
-    <h2 id="againTitle">PLAY AGAIN?</h2>
-    <p class="sub" id="againSub">Both players must choose YES to start the next game.</p>
-    <button class="btn" id="againYesBtn" onclick="againYes()">YES</button>
-    <button class="btn btn-dim" onclick="againNo()">NO</button>
-  </div>
-</div>
-
 <!-- EXPORT / IMPORT BRAIN MODAL -->
 <div id="brainModal" role="dialog" aria-modal="true" aria-labelledby="brainTitle" onclick="if(event.target===this)closeBrainModal()">
   <div class="modal-card">
@@ -360,7 +352,19 @@ canvas { border: 4px solid #000000; cursor: pointer; display: block; touch-actio
 <!-- GAME SCREEN -->
 <div id="game">
   <div id="layout">
-    <div id="canvas-wrap"><canvas id="board" width="460" height="460"></canvas></div>
+    <div id="canvas-wrap"><canvas id="board" width="460" height="460"></canvas>
+      <!-- ONLINE: PLAY AGAIN? (below the board) -->
+      <div id="againModal" role="region" aria-labelledby="againTitle">
+        <div class="modal-card">
+          <h2 id="againTitle">PLAY AGAIN?</h2>
+          <p class="sub" id="againSub">Both players must choose YES to start the next game.</p>
+          <div class="again-btns">
+            <button class="btn" id="againYesBtn" onclick="againYes()">YES</button>
+            <button class="btn btn-dim" onclick="againNo()">NO</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <div id="panel">
       <div id="score">
         <span id="p1score">P1: 0</span>
@@ -1401,6 +1405,15 @@ function knightOutlinePath(cells) {
   return polygon;
 }
 
+/* V7c: the online guest (seat P2) sees the board turned 180 degrees, so his own
+   pieces sit at the bottom. The canvas is turned with CSS; these helpers keep
+   the lettering readable and map taps back to the right square. */
+function boardFlipped() { return GAME_MODE==='ONLINE' && NET.role==='P2'; }
+function flipText(str, x, y) {
+  if (!boardFlipped()) { ctx.fillText(str, x, y); return; }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); ctx.fillText(str, 0, 0); ctx.restore();
+}
+
 function drawKnightPath(ctx, poly) {
   ctx.moveTo(poly[0][0], poly[0][1]);
   for (let i=1;i<poly.length;i++) ctx.lineTo(poly[i][0], poly[i][1]);
@@ -1477,11 +1490,11 @@ function drawKnight(cells, fill, stroke, textColor) {
   const {r:hr,c:hc}=rc(cells[0]);
   const {r:fr,c:fc}=rc(cells[3]);
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillText('H', hc*CELL+CELL/2+2, hr*CELL+CELL/2+2);
-  ctx.fillText('F', fc*CELL+CELL/2+2, fr*CELL+CELL/2+2);
+  flipText('H', hc*CELL+CELL/2+(boardFlipped()?-2:2), hr*CELL+CELL/2+(boardFlipped()?-2:2));
+  flipText('F', fc*CELL+CELL/2+(boardFlipped()?-2:2), fr*CELL+CELL/2+(boardFlipped()?-2:2));
   ctx.fillStyle = textColor;
-  ctx.fillText('H', hc*CELL+CELL/2, hr*CELL+CELL/2);
-  ctx.fillText('F', fc*CELL+CELL/2, fr*CELL+CELL/2);
+  flipText('H', hc*CELL+CELL/2, hr*CELL+CELL/2);
+  flipText('F', fc*CELL+CELL/2, fr*CELL+CELL/2);
 }
 
 /* Big translucent result banner painted straight onto the board. */
@@ -1497,6 +1510,7 @@ function drawWinOverlay() {
   const maxW = canvas.width * 0.9;
 
   ctx.save();
+  if (boardFlipped()) { ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `900 ${size}px 'Courier New', monospace`;
@@ -1519,6 +1533,7 @@ function drawWinOverlay() {
 
 function drawAll(opts) {
   opts = opts || {};
+  canvas.style.transform = boardFlipped() ? 'rotate(180deg)' : '';
   ctx.clearRect(0,0,canvas.width,canvas.height);
   const bevel = Math.round(CELL * 0.09);
   for (let r=0;r<SIZE;r++) {
@@ -1533,7 +1548,7 @@ function drawAll(opts) {
         ctx.fillStyle='#ffffff';
         ctx.font=`bold ${Math.round(CELL*0.28)}px 'Courier New'`;
         ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText('TRAPT',c*CELL+CELL/2,r*CELL+CELL/2);
+        flipText('TRAPT',c*CELL+CELL/2,r*CELL+CELL/2);
       }
     }
   }
@@ -1666,7 +1681,7 @@ function endGame(winner) {
     `<span style="color:${col}">${pName(winner)} wins!</span><br>`+
     `<small style="color:#aaddaa">Opponent had no legal knight move.</small><br>`+
     `<small style="color:#ccffcc">Select NEXT GAME or RESET SCORES below.</small>`;
-  if (GAME_MODE==='ONLINE') setTimeout(() => { if (GAME_MODE==='ONLINE' && gameOver && !NET.dead && !NET.yes) showAgain(); }, 2200);
+  if (GAME_MODE==='ONLINE') setTimeout(() => { if (GAME_MODE==='ONLINE' && gameOver && !NET.dead && !NET.yes) showAgain(); }, 2500);
   thinkEl.textContent=GAME_MODE==='ONLINE'?'':(winner==='P2'?'Myron is satisfied.':'Myron takes notes for next time…');
 }
 
@@ -1678,7 +1693,8 @@ function handleCanvasInput(clientX, clientY) {
   if (GAME_MODE==='ONLINE' && !NET.started) { NET.started = true; hideTurnBanner(); netSend({ t: 'started' }); }
   const rect=canvas.getBoundingClientRect();
   const scaleX=canvas.width/rect.width, scaleY=canvas.height/rect.height;
-  const x=(clientX-rect.left)*scaleX, y=(clientY-rect.top)*scaleY;
+  let x=(clientX-rect.left)*scaleX, y=(clientY-rect.top)*scaleY;
+  if (boardFlipped()) { x=canvas.width-x; y=canvas.height-y; }
   const c=Math.floor(x/CELL), r=Math.floor(y/CELL);
   if (r<0||r>=SIZE||c<0||c>=SIZE) return;
   const i=idx(r,c);
@@ -2297,6 +2313,7 @@ function showAgain() {
   $id('againSub').textContent = NET.yes ? 'Waiting for ' + otherName() + '…'
     : (NET.theyYes ? otherName() + ' wants to play again.' : 'Both players must choose YES to start the next game.');
   m.classList.add('show');
+  try { m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
 }
 function hideAgain() { $id('againModal').classList.remove('show'); }
 function againYes() { NET.yes = true; netSend({ t: 'again' }); showAgain(); checkAgain(); }
