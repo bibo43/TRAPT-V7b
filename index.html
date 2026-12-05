@@ -1552,6 +1552,12 @@ function drawAll(opts) {
       }
     }
   }
+  /* V7e: grid lines are drawn before the pieces, so they no longer cut across the knights */
+  ctx.strokeStyle='rgba(0,0,0,0.7)'; ctx.lineWidth=1.5;
+  for (let i=0;i<=SIZE;i++) {
+    ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,SIZE*CELL); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i*CELL); ctx.lineTo(SIZE*CELL,i*CELL); ctx.stroke();
+  }
   for (let i=0;i<25;i++) {
     if ((board[i]===1||board[i]===2) && i!==opts.skipPawnAt) {
       const {r,c:cv}=rc(i);
@@ -1561,11 +1567,6 @@ function drawAll(opts) {
   }
   if (!opts.skipP1) drawKnight(p1K,'#8B2500','#1a0000','#ffffff');
   if (!opts.skipP2) drawKnight(p2K,'#D4691E','#3a1800','#000000');
-  ctx.strokeStyle='rgba(0,0,0,0.7)'; ctx.lineWidth=1.5;
-  for (let i=0;i<=SIZE;i++) {
-    ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,SIZE*CELL); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0,i*CELL); ctx.lineTo(SIZE*CELL,i*CELL); ctx.stroke();
-  }
   drawWinOverlay();
 }
 
