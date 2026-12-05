@@ -182,11 +182,15 @@ canvas { border: 4px solid #000000; cursor: pointer; display: block; touch-actio
 }
 
 #status {
-  background: #123d1c; border: 1px solid #3a7a4a; padding: 12px;
-  font-size: clamp(12px, 3.2vw, 14px); line-height: 1.7; color: #ffffff; min-height: 70px; font-weight: bold;
+  background: #d9d9d9; border: 1px solid #555555; padding: 12px;
+  font-size: clamp(12px, 3.2vw, 14px); line-height: 1.7; color: #111111; min-height: 70px; font-weight: bold;
+  text-transform: uppercase;
   transition: box-shadow 0.3s ease;
 }
-#status.pulse { box-shadow: 0 0 0 3px #ffe066 inset; }
+#status small { color: #333333 !important; }
+#status .big { font-size: 1.3em; }
+#status .pname { font-size: 1.3em; font-weight: 900; }
+#status.pulse { box-shadow: 0 0 0 3px #d98a00 inset; }
 #myron-think {
   font-size: clamp(11px, 2.8vw, 12px); color: #aaddaa; font-style: italic;
   min-height: 32px; padding: 8px 10px;
@@ -225,6 +229,10 @@ canvas { border: 4px solid #000000; cursor: pointer; display: block; touch-actio
   font-size: clamp(10px, 2.5vw, 11px); letter-spacing: 2px; color: #aaddaa;
   border: 1px solid #3a7a4a; padding: 4px 8px; text-align: center;
 }
+/* V7f: the GAMES LEARNED (SHARED) line is no longer shown. Learning itself still works. */
+#learn-badge { display: none !important; }
+/* V7g: also hide the AVOIDING LOSING LINES line and the colour legend */
+#loss-badge, #legend { display: none !important; }
 #learn-badge {
   font-size: 10px; letter-spacing: 1px; color: #ffcc66;
   border: 1px solid #5a4a2a; padding: 4px 8px; text-align: center;
@@ -1640,18 +1648,18 @@ function pName(p) { if (GAME_MODE==='ONLINE') return netName(p); return p==='P1'
 
 function updateStatus() {
   if (gameOver) return;
-  const col=curPlayer==='P1'?'#7B4A2D':'#B8865A';
+  const col=curPlayer==='P1'?'#4A1E08':'#D25F00';
   const who=pName(curPlayer);
   if (GAME_MODE==='ONLINE' && curPlayer!==NET.role) {
-    statusEl.innerHTML=`Waiting for <span style="color:${col}">${who}</span>&hellip;`;
+    statusEl.innerHTML=`Waiting for <span class="pname" style="color:${col}">${who}</span>&hellip;`;
     return;
   }
   let msg='';
-  if      (phase==='KNIGHT_HEAD') msg=`select your knight's new <strong>HEAD</strong> square`;
-  else if (phase==='KNIGHT_FOOT') msg=`select the <strong>FOOT</strong> square`;
+  if      (phase==='KNIGHT_HEAD') msg=`select your knight's new <strong class="big">HEAD</strong> square`;
+  else if (phase==='KNIGHT_FOOT') msg=`select the <strong class="big">FOOT</strong> square`;
   else if (phase==='PAWN_FROM')   msg=`select a <strong>pawn</strong> to move`;
   else                            msg=`select a <strong>destination</strong> for that pawn`;
-  statusEl.innerHTML=`<span style="color:${col}">${who}</span>: ${msg}`;
+  statusEl.innerHTML=`<span class="pname" style="color:${col}">${who}</span>: ${msg}`;
 }
 
 function updateScoreDisplay() {
@@ -1671,7 +1679,7 @@ function endGame(winner) {
   gameWinner=winner;
   hideTurnBanner();
   stripHint = ''; renderStrip();
-  const col=winner==='P1'?'#7B4A2D':'#B8865A';
+  const col=winner==='P1'?'#4A1E08':'#D25F00';
   const keep = GAME_MODE!=='ONLINE';   // online scores last only for the session
   if (winner==='P1') { p1Score++; if (keep) localStorage.setItem('trapt17b_p1',p1Score); }
   else               { p2Score++; if (keep) localStorage.setItem('trapt17b_p2',p2Score); }
@@ -1679,7 +1687,7 @@ function endGame(winner) {
   learnFromGame(winner);
   recordLossesFromGame(winner);
   statusEl.innerHTML=
-    `<span style="color:${col}">${pName(winner)} wins!</span><br>`+
+    `<span class="pname" style="color:${col}">${pName(winner)} wins!</span><br>`+
     `<small style="color:#aaddaa">Opponent had no legal knight move.</small><br>`+
     `<small style="color:#ccffcc">Select NEXT GAME or RESET SCORES below.</small>`;
   if (GAME_MODE==='ONLINE') setTimeout(() => { if (GAME_MODE==='ONLINE' && gameOver && !NET.dead && !NET.yes) showAgain(); }, 2500);
@@ -1715,7 +1723,7 @@ function handleHead(i) {
   const shapes=allShapes(curPlayer,board,p1K,p2K);
   if (shapes.length===0) { endGame(curPlayer==='P1'?'P2':'P1'); drawAll(); return; }
   const matching=shapes.filter(s=>s[0]===i);
-  if (matching.length===0) { statusEl.textContent='Select a valid HEAD square.'; return; }
+  if (matching.length===0) { statusEl.innerHTML='Select a valid <strong class="big">HEAD</strong> square.'; return; }
   const feetSet=new Set(matching.map(s=>s[3]));
   const feet=[...feetSet];
   if (feet.length===1) {
@@ -1740,7 +1748,7 @@ function handleFoot(i) {
     setUndoBtn(false);
     drawAll(); updateStatus(); return;
   }
-  if (!pendFeet.includes(i)) { statusEl.textContent='Select a foot square, or re-select the head to cancel.'; return; }
+  if (!pendFeet.includes(i)) { statusEl.innerHTML='Select a <strong class="big">FOOT</strong> square, or re-select the <strong class="big">HEAD</strong> to cancel.'; return; }
   const chosen=pendShapes.find(s=>s[3]===i);
   savedKnight = (curPlayer==='P1' ? p1K : p2K).slice();
   setK(curPlayer,chosen);
